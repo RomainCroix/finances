@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rentabilité locative Belgique</title>
+<meta name="claude:search" content="Calculateur de rentabilité d'un achat immobilier destiné à la location en Belgique (Wallonie, Bruxelles, Flandre), pour une personne physique. On saisit prix, apport, taux, durée, loyer, revenu cadastral et charges ; l'outil calcule droits d'enregistrement, frais de notaire et de crédit, mensualité, précompte immobilier, impôt, cash-flow, TRI et l'année où l'achat devient rentable. Graphiques, tableaux annuels, tableau d'amortissement et seuils de rentabilité. Simulateur de rendement locatif présenté comme une étiquette de pharmacie verte et rose.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: précis et calme, un outil de travail qui donne la réponse avant les détails
+   IDEA: une étiquette de pharmacie : la « posologie » du placement, lignes séparées par des filets noirs
+   PICTURE: l'étiquette-verdict et le graphe « gain si tu revends à l'année N », en face des saisies
+   COLOUR and TYPE: blanc, émeraude #00a86b, rose pâle #ffd6e0, noir ; Schibsted Grotesk 800 + 400
+   LAYOUT: une boîte découpée en rectangles : saisies à gauche, étiquette à droite, puis bandes pleine largeur */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#04140d);--ink:light-dark(#0c0f0e,#e7f2ec);--mut:light-dark(#55635d,#9cb5aa);--line:light-dark(#dde5e1,#1c3a2d);--pan:light-dark(#f3f7f5,#0a2219);--em:#00a86b;--emk:light-dark(#00704a,#3fdc9a);--pk:light-dark(#ffd6e0,#3b1622);--neg:light-dark(#b8204a,#ff8fab)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.08;text-wrap:balance;margin:0}h2{font-size:clamp(26px,3.2vw,34px)}h3{font-size:18px}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.scroll{overflow-x:auto}html{scroll-padding-top:24px}small{font-size:13px}.mut{color:var(--mut)}.pos{color:var(--emk)}.neg{color:var(--neg)}
+.box{border:2px solid var(--ink);border-radius:4px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th{font-size:13px;font-weight:600;color:var(--mut);vertical-align:bottom}td:first-child,th:first-child{text-align:left}
+a{color:var(--emk)}button{font:inherit;cursor:pointer}:focus-visible{outline:3px solid var(--em);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 7px}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--em);color:#04140d}.top .wrap{display:flex;flex-wrap:wrap;gap:8px 32px;align-items:end;justify-content:space-between}
+.top h1{font-size:clamp(32px,5vw,50px)}.top p{margin:6px 0 0;max-width:60ch}
+.top .tag{font-weight:600;border:2px solid #04140d;border-radius:4px;padding:4px 10px}
+</style>
+<header class="band top" style="padding-block:clamp(22px,3vw,40px)">
+  <div class="wrap">
+    <div>
+      <h1>Rentabilité d'un achat locatif</h1>
+      <p>Frais d'achat, crédit, précompte, impôt, revente : tout est recalculé à chaque saisie, selon la législation belge.</p>
+    </div>
+    <span class="tag">Personne physique · règles vérifiées en décembre 2026</span>
+  </div>
+</header>
+
+<style>
+.app{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(20px,3vw,44px);align-items:start}
+.res{position:sticky;top:14px;display:grid;gap:16px}
+@media(max-width:899px){.app{grid-template-columns:minmax(0,1fr)}.res{position:static;order:-1}}
+.lab{overflow:hidden}.lt{background:var(--ink);color:var(--bg);display:flex;justify-content:space-between;gap:10px;padding:6px 14px;font-size:13px;font-weight:600}
+.vbox{padding:14px 16px 16px;background:var(--pk);color:var(--ink)}.lab.ok .vbox{background:var(--em);color:#04140d}
+.vd{font-size:clamp(30px,4.2vw,44px);font-weight:800;line-height:1.05;margin:0 0 6px;text-wrap:balance}.vs{margin:0;max-width:52ch}
+.kv{margin:0}.kv div{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:9px 16px;border-top:1px solid var(--line)}
+.kv div:first-child{border-top:2px solid var(--ink)}.kv dt small{display:block;color:var(--mut)}.kv dd{flex:none;margin:0;font-weight:800;font-size:19px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.cc{padding:14px 16px}.leg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--mut);margin:6px 0 4px}.leg i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.bp{fill:var(--em)}.bn{fill:var(--neg);opacity:.8}.ax{stroke:var(--line)}.zero{stroke:var(--ink);stroke-width:1.5}.tx{fill:var(--mut);font-size:12px;font-family:inherit}
+.cl{fill:none;stroke:var(--ink);stroke-width:2;stroke-dasharray:5 4}.pm{stroke:var(--ink);stroke-width:1.5;stroke-dasharray:2 3}.pmt{fill:var(--ink);font-size:12px;font-weight:600;font-family:inherit}
+.vl{fill:none;stroke:var(--em);stroke-width:2.5}.dl{fill:none;stroke:var(--neg);stroke-width:2.5}.eq{fill:var(--em);opacity:.16}
+</style>
+<main class="band" style="padding-top:clamp(22px,3vw,40px)">
+<div class="wrap app">
+
+<style>
+.inp fieldset{border:0;margin:0 0 26px;padding:0}.inp legend{font-weight:800;font-size:21px;padding:0;margin-bottom:10px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px}@media(max-width:520px){.g2{grid-template-columns:minmax(0,1fr)}}
+.f{display:flex;flex-direction:column;gap:4px}.f>span{font-size:14px;font-weight:600}
+.f b{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);font-weight:400}
+.f b:focus-within{border-color:var(--em);box-shadow:0 0 0 3px color-mix(in srgb,var(--em) 28%,transparent)}
+.f input,.f select{font:inherit;font-size:16px;border:0;background:transparent;color:inherit;padding:9px 10px;flex:1 1 auto;width:100%;min-height:44px;outline:none}.f select{text-overflow:ellipsis}
+.f select{cursor:pointer}.f select option{background:var(--bg);color:var(--ink)}.f i{flex:none;font-style:normal;color:var(--mut);padding-right:10px;white-space:nowrap;font-size:14px}
+.f small{color:var(--mut);line-height:1.35}.hy{font-style:normal;font-weight:600;font-size:11px;background:var(--pk);color:var(--ink);border-radius:3px;padding:1px 6px;margin-left:6px;vertical-align:1px}
+.ck{display:flex;gap:10px;align-items:flex-start;font-size:14px;min-height:44px;padding-top:6px}.ck input{width:20px;height:20px;accent-color:var(--em);margin:1px 0 0;flex:none}
+.warn{color:var(--neg);font-weight:600}.note{background:var(--pan);border-left:4px solid var(--em);padding:10px 14px;margin:0 0 22px;font-size:14px}
+.btn{border:2px solid var(--ink);background:transparent;color:var(--ink);border-radius:4px;padding:8px 14px;min-height:44px;font-weight:600}
+[hidden]{display:none!important}
+</style>
+<form class="inp" id="f" autocomplete="off" onsubmit="return false">
+  <p class="note">Les montants de départ sont un <b>exemple</b> (appartement ancien en Wallonie). Remplace-les par les tiens : ils restent enregistrés dans ce navigateur. <button type="button" class="btn" id="reset" style="margin-left:8px;min-height:36px;padding:4px 10px">Revenir à l'exemple</button></p>
+
+  <fieldset><legend>Le bien</legend><div class="g2">
+    <label class="f"><span>Région</span><b><select id="reg"><option value="wal">Wallonie</option><option value="bxl">Bruxelles-Capitale</option><option value="fla">Flandre</option></select></b><small id="hReg"></small></label>
+    <label class="f"><span>Type d'achat</span><b><select id="type"><option value="anc">Bien existant (droits d'enregistrement)</option><option value="mix">Neuf sur plan : terrain aux droits, construction à 21 % TVA</option><option value="tva">Neuf vendu entièrement sous TVA 21 %</option></select></b><small>Le neuf est simplifié : voir les limites en bas de page.</small></label>
+    <label class="f"><span id="lPrix">Prix d'achat</span><b><input id="prix" type="number" inputmode="decimal" min="0" step="1000" value="220000"><i>€</i></b><small id="hPrix">Prix convenu, hors frais.</small></label>
+    <label class="f" id="wTer" hidden><span>Dont terrain (quote-part)</span><b><input id="terrain" type="number" inputmode="decimal" min="0" step="1000" value="60000"><i>€</i></b><small>Indiqué dans le compromis ou l'offre du promoteur.</small></label>
+    <label class="f"><span>Travaux au départ</span><b><input id="trav" type="number" inputmode="decimal" min="0" step="1000" value="0"><i>€ TVAC</i></b><small>Payés à l'achat, financés avec le reste.</small></label>
+    <label class="f"><span>Valeur de marché au départ</span><b><input id="v0" type="number" inputmode="decimal" min="0" step="1000" placeholder="auto"><i>€</i></b><small>Vide = prix d'achat (TVA comprise si neuf). Point de départ de la revalorisation.</small></label>
+    <label class="f"><span>Revenu cadastral non indexé</span><b><input id="rc" type="number" inputmode="decimal" min="0" step="10" value="950"><i>€/an</i></b><small>Sur l'avertissement-extrait de rôle ou MyMinfin. Sert au précompte et à l'impôt.</small></label>
+    <label class="f"><span>Coefficient d'indexation du RC</span><b><input id="coef" type="number" inputmode="decimal" min="0" step="0.0001" value="2.3"><i>×</i></b><small>2,30 pour 2026 (SPF Finances). Il évolue ensuite avec l'inflation saisie plus bas.</small></label>
+  </div></fieldset>
+
+  <fieldset><legend>Acte d'achat chez le notaire</legend><div class="g2">
+    <label class="f"><span>Débours et droits fixes</span><b><input id="deb" type="number" inputmode="decimal" min="0" step="10" value="789"><i>€</i></b><small>Estimation : exemple notaire.be (débours 304, transcription 285, droit d'écriture 200).</small></label>
+    <label class="f"><span>Frais d'acte exacts (facultatif)</span><b><input id="ovA" type="number" inputmode="decimal" min="0" step="10" placeholder="calcul auto"><i>€</i></b><small>Si tu as une simulation notaire.be, mets ici son total : il remplace le calcul automatique.</small></label>
+  </div></fieldset>
+
+  <fieldset><legend>Crédit hypothécaire</legend><div class="g2">
+    <label class="f"><span>Apport personnel</span><b><input id="apport" type="number" inputmode="decimal" min="0" step="1000" value="50000"><i>€</i></b><small>Ce que tu mets de ta poche. Le reste (frais compris) est emprunté.</small></label>
+    <label class="f"><span>Taux annuel du crédit</span><b><input id="taux" type="number" inputmode="decimal" min="0" step="0.05" value="3.3"><i>%</i></b><small>Taux fixe proposé par ta banque.</small></label>
+    <label class="f"><span>Durée</span><b><input id="dur" type="number" inputmode="numeric" min="1" max="40" step="1" value="20"><i>ans</i></b></label>
+    <label class="f"><span>Calcul du taux mensuel</span><b><select id="mens"><option value="eq">Taux mensuel équivalent</option><option value="div">Taux annuel ÷ 12</option></select></b><small>Les banques belges utilisent en général le taux équivalent. Compare avec ton offre.</small></label>
+    <label class="f"><span>Rétribution hypothécaire</span><b><input id="retr" type="number" inputmode="decimal" min="0" step="1" value="230"><i>€</i></b><small>230 € ou 985 € selon le montant de l'hypothèque (notaire.be).</small></label>
+    <label class="f"><span>Frais de dossier banque</span><b><input id="dos" type="number" inputmode="decimal" min="0" step="10" value="350"><i>€</i></b><small>Maximum légal : 350 € (Wikifin).</small></label>
+    <label class="f"><span>Frais d'expertise</span><b><input id="exp" type="number" inputmode="decimal" min="0" step="10" value="0"><i>€</i></b><small>Demande le montant à ta banque.</small></label>
+    <label class="f"><span>Assurance solde restant dû</span><b><input id="srd" type="number" inputmode="decimal" min="0" step="10" value="0"><i>€/an</i></b><small>Prime annuelle si tu en prends une.</small></label>
+    <label class="f"><span>Frais de crédit exacts (facultatif)</span><b><input id="ovC" type="number" inputmode="decimal" min="0" step="10" placeholder="calcul auto"><i>€</i></b><small>Total d'une simulation notaire.be + banque ; remplace le calcul.</small></label>
+    <label class="ck"><input id="remp" type="checkbox" checked><span>Compter l'indemnité de remploi si je revends avant la fin du crédit (plafond légal : 3 mois d'intérêts sur le capital remboursé)</span></label>
+  </div></fieldset>
+
+  <fieldset><legend>Location</legend><div class="g2">
+    <label class="f"><span>Loyer mensuel</span><b><input id="loyer" type="number" inputmode="decimal" min="0" step="10" value="950"><i>€/mois</i></b><small>Hors charges récupérables sur le locataire.</small></label>
+    <label class="f"><span>Mois sans loyer au départ</span><b><input id="delai" type="number" inputmode="decimal" min="0" max="12" step="1" value="0"><i>mois</i></b><small>Travaux, recherche du premier locataire.</small></label>
+    <label class="f"><span>Vide locatif <em class="hy">hypothèse</em></span><b><input id="vac" type="number" inputmode="decimal" min="0" max="12" step="0.25" value="0.5"><i>mois/an</i></b><small>Moyenne entre deux locataires.</small></label>
+    <label class="f"><span>Indexation des loyers <em class="hy">hypothèse</em></span><b><input id="idx" type="number" inputmode="decimal" step="0.1" value="2"><i>%/an</i></b><small>Le bail suit l'indice santé ; le futur est une estimation.</small></label>
+    <label class="f"><span>Gestion locative</span><b><input id="gest" type="number" inputmode="decimal" min="0" step="0.5" value="0"><i>% du loyer</i></b><small>0 si tu gères toi-même.</small></label>
+    <label class="f"><span>Charges de copropriété non récupérables</span><b><input id="copro" type="number" inputmode="decimal" min="0" step="10" value="0"><i>€/an</i></b><small>Part du syndic qui reste au propriétaire.</small></label>
+    <label class="f"><span>Assurance incendie propriétaire <em class="hy">hypothèse</em></span><b><input id="ass" type="number" inputmode="decimal" min="0" step="10" value="250"><i>€/an</i></b></label>
+    <label class="f"><span>Entretien et réparations <em class="hy">hypothèse</em></span><b><input id="ent" type="number" inputmode="decimal" min="0" step="0.1" value="1"><i>% du prix/an</i></b><small>Gros entretien, chaudière, remise en état entre locataires.</small></label>
+  </div></fieldset>
+
+  <fieldset><legend>Précompte immobilier et impôt</legend><div class="g2">
+    <label class="f"><span>Centimes additionnels communaux</span><b><input id="cc" type="number" inputmode="decimal" min="0" step="10" value="2600"><i>centimes</i></b><small>Commune où se trouve le bien. 2 600 est le taux le plus courant en Wallonie (UVCW) : vérifie le tien.</small></label>
+    <label class="f"><span id="lCp">Centimes provinciaux</span><b><input id="cp" type="number" inputmode="decimal" min="0" step="10" placeholder="à compléter"><i>centimes</i></b><small id="hCp"></small></label>
+    <label class="f"><span>Précompte exact (facultatif)</span><b><input id="ovP" type="number" inputmode="decimal" min="0" step="10" placeholder="calcul auto"><i>€/an</i></b><small>Si tu connais le montant de l'avertissement-extrait de rôle.</small></label>
+    <label class="f"><span>Ton taux marginal d'imposition</span><b><select id="marg"><option value="25">25 %</option><option value="40">40 %</option><option value="45" selected>45 %</option><option value="50">50 %</option></select></b><small>La tranche la plus haute atteinte par tes revenus.</small></label>
+    <label class="f"><span>Taxe communale additionnelle à l'IPP</span><b><input id="tc" type="number" inputmode="decimal" min="0" step="0.1" value="7"><i>%</i></b><small>Celle de ta commune de domicile (tableau UVCW en bas de page). 7 % = exemple.</small></label>
+  </div></fieldset>
+
+  <fieldset><legend>Revente et objectif</legend><div class="g2">
+    <label class="f"><span>Horizon d'analyse</span><b><input id="H" type="number" inputmode="numeric" min="1" max="40" step="1" value="20"><i>ans</i></b><small>Durée de détention que tu envisages.</small></label>
+    <label class="f"><span>Revalorisation du bien <em class="hy">hypothèse</em></span><b><input id="rev" type="number" inputmode="decimal" step="0.1" value="2"><i>%/an</i></b></label>
+    <label class="f"><span>Hausse des charges et du RC indexé <em class="hy">hypothèse</em></span><b><input id="inf" type="number" inputmode="decimal" step="0.1" value="2"><i>%/an</i></b><small>Applique l'inflation au précompte, à l'impôt et aux charges.</small></label>
+    <label class="f"><span>Frais de revente <em class="hy">hypothèse</em></span><b><input id="fv" type="number" inputmode="decimal" min="0" step="0.1" value="3"><i>% du prix</i></b><small>Agence, certificats, publicité.</small></label>
+    <label class="f"><span>Rendement cible <em class="hy">hypothèse</em></span><b><input id="cible" type="number" inputmode="decimal" step="0.1" value="3"><i>%/an</i></b><small>Ce que ton argent rapporterait ailleurs.</small></label>
+    <label class="f"><span>« Rentable » veut dire</span><b><select id="crit"><option value="gain">Gain net positif si je revends</option><option value="tri">TRI au-dessus du rendement cible</option></select></b><small>Le gain net compte tout : revente, crédit, impôts, loyers, ta mise.</small></label>
+  </div></fieldset>
+</form>
+
+<aside class="res" aria-live="polite">
+  <div class="box lab" id="lab">
+    <div class="lt"><span>Verdict</span><span id="lCrit"></span></div>
+    <div class="vbox"><p class="vd" id="vd">Calcul…</p><p class="vs" id="vs"></p></div>
+    <dl class="kv">
+      <div><dt>Mensualité du crédit<small id="kMs"></small></dt><dd id="kM">—</dd></div>
+      <div><dt>Cash-flow par mois<small>année pleine, après crédit, charges, précompte et impôt</small></dt><dd id="kCF">—</dd></div>
+      <div><dt>Rendement brut<small>loyer annuel ÷ prix</small></dt><dd id="kRB">—</dd></div>
+      <div><dt>Rendement net<small>après charges, précompte et impôt, avant crédit, ÷ coût d'achat</small></dt><dd id="kRN">—</dd></div>
+      <div><dt id="kTRIl">TRI</dt><dd id="kTRI">—</dd></div>
+      <div><dt>Ta mise de départ</dt><dd id="kOut">—</dd></div>
+      <div><dt>Montant emprunté</dt><dd id="kCap">—</dd></div>
+    </dl>
+  </div>
+  <div class="box cc">
+    <h3>Gain net si tu revends à l'année N</h3>
+    <div class="leg"><span><i style="background:var(--em)"></i>gain positif</span><span><i style="background:var(--neg)"></i>perte</span><span><i style="background:none;border-top:2px dashed var(--ink);height:0;border-radius:0"></i>cash-flow cumulé, sans revente</span></div>
+    <div class="fig"><svg id="gA" role="img" aria-label="Gain net selon l'année de revente"></svg></div>
+    <small class="mut">Gain net = prix de revente − frais de revente − capital restant dû − indemnité et impôt éventuels + tous les cash-flows encaissés ou payés − ta mise de départ.</small>
+  </div>
+</aside>
+
+</div>
+</main>
+
+<style>
+.alt{background:var(--pan)}.sg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:12px;margin:18px 0 30px}
+.sc{background:var(--bg);padding:12px 14px;display:flex;flex-direction:column;gap:4px}.sc .v{font-size:24px;font-weight:800;white-space:nowrap}.sc .st{font-size:13px;font-weight:600;border-radius:3px;padding:1px 7px;align-self:flex-start}
+.st.ok{background:var(--em);color:#04140d}.st.no{background:var(--pk);color:var(--ink)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,3vw,40px)}@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+.gtab td,.gtab th{text-align:center}.gtab th:first-child,.gtab td:first-child{text-align:right}.gp{background:color-mix(in srgb,var(--em) 24%,transparent)}.gn{background:var(--pk)}.cur{outline:2px solid var(--ink);outline-offset:-2px;font-weight:800}
+.hl td{font-weight:800}.pmr td{background:color-mix(in srgb,var(--em) 16%,transparent)}
+</style>
+<section class="band alt" id="seuils">
+  <div class="wrap">
+    <h2 id="sTitle">Ce qui ferait basculer le résultat</h2>
+    <p class="mut" style="margin:8px 0 0;max-width:70ch">Chaque carte cherche la valeur limite d'un seul paramètre pour l'horizon choisi, tous les autres restant tels que tu les as saisis.</p>
+    <div class="sg" id="sg"></div>
+    <div class="two">
+      <div><h3>Loyer × prix d'achat</h3><p class="mut" style="margin:4px 0 10px;font-size:14px" id="gCap"></p><div class="scroll box" style="background:var(--bg)"><table class="gtab" id="grid"></table></div></div>
+      <div><h3>Selon la durée de détention</h3><p class="mut" style="margin:4px 0 10px;font-size:14px">Si tu revends après…</p><div class="scroll box" style="background:var(--bg)"><table id="hz"></table></div></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.bars{display:grid;gap:10px;margin-top:12px}.br{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
+.br .t{height:22px;background:var(--pan);border-radius:3px;overflow:hidden}.br .t span{display:block;height:100%;border-radius:3px}.br b{font-variant-numeric:tabular-nums;white-space:nowrap;min-width:6.5em;text-align:right}
+</style>
+<section class="band">
+  <div class="wrap two">
+    <div class="box cc"><h3>Ce que tu possèdes</h3>
+      <div class="leg"><span><i style="background:var(--em)"></i>valeur estimée du bien</span><span><i style="background:var(--neg)"></i>capital restant dû</span><span><i style="background:var(--em);opacity:.3"></i>ta part du bien</span></div>
+      <div class="fig"><svg id="gB" role="img" aria-label="Valeur du bien et capital restant dû"></svg></div></div>
+    <div class="box cc"><h3>Où va ton loyer, par mois</h3><p class="mut" style="margin:4px 0 0;font-size:14px">Première année pleine de location.</p><div class="bars" id="bars"></div></div>
+  </div>
+</section>
+
+<style>.t3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,2.5vw,32px)}@media(max-width:900px){.t3{grid-template-columns:minmax(0,1fr)}}
+.ft td:last-child{font-weight:600}.ft tr.tot td{font-weight:800;border-top:2px solid var(--ink);border-bottom:0}.ft td small{display:block;color:var(--mut);white-space:normal;font-weight:400}.ft td:first-child{white-space:normal}
+details>summary{cursor:pointer;font-weight:800;font-size:18px;min-height:44px;display:flex;align-items:center}</style>
+<section class="band alt">
+  <div class="wrap">
+    <h2>Les chiffres précis</h2>
+    <div class="t3" style="margin-top:18px">
+      <div><h3>Frais d'achat</h3><table class="ft" id="tA"></table></div>
+      <div><h3>Frais de crédit</h3><table class="ft" id="tC"></table></div>
+      <div><h3>Financement</h3><table class="ft" id="tF"></table></div>
+    </div>
+    <h3 style="margin:34px 0 4px">Projection année par année</h3>
+    <p class="mut" style="margin:0 0 10px;font-size:14px">En gras : l'horizon choisi. Surligné : le point mort, à partir duquel l'achat reste rentable.</p>
+    <div class="scroll box" style="background:var(--bg)"><table id="tP"></table></div>
+    <details style="margin-top:22px"><summary>Tableau d'amortissement du crédit</summary><div class="scroll box" style="background:var(--bg);margin-top:8px"><table id="tM"></table></div></details>
+  </div>
+</section>
+
+<style>.src{columns:2 340px;column-gap:40px;padding-left:18px;margin:12px 0 0}.src li{break-inside:avoid;margin-bottom:8px;font-size:15px}</style>
+<section class="band">
+  <div class="wrap">
+    <h2>Règles appliquées et sources</h2>
+    <ul class="src">
+      <li>Droits d'enregistrement pour un bien qui n'est pas ton habitation propre et unique : 12,5 % en Wallonie (<a href="https://www.notaire.be/immobilier/les-droits-denregistrement-abattements-et-taux-reduits/droits-denregistrement-en-region-wallonne/abattement-en-cas-dhabitation-unique-en-wallonie">notaire.be</a>) et à Bruxelles (<a href="https://www.notaire.be/immobilier/nouveautes/droits-denregistrement-a-payer-lors-dun-achat-immobilier-quelles-differences-entre-la-wallonie-bruxelles-et-la-flandre">notaire.be</a>), 12 % en Flandre (<a href="https://www.vlaanderen.be/verlaagd-tarief-in-het-verkooprecht-voor-de-aankoop-van-de-enige-eigen-woning">vlaanderen.be</a>). Les taux réduits (3 %, 2 %) et l'abattement bruxellois ne visent que l'habitation propre.</li>
+      <li>Honoraires du notaire : tarif légal consolidé 2026, barème J pour la vente et G pour le crédit, partie fixe de 285 € ; frais administratifs forfaitaires de 855 € HTVA pour l'acte d'achat et 627 € HTVA pour l'acte de crédit lié ; TVA 21 % (<a href="https://www.notaire.be/sites/default/files/files/2026-07/20260630%20-%20Tariefbesluit%20geconsolideerde%20versie%20FR.pdf">arrêté tarifaire, notaire.be</a>). Débours : <a href="https://www.notaire.be/immobilier/brochures/downloads/259">exemple notaire.be</a>.</li>
+      <li>Acte de crédit : droit d'enregistrement 1 % et droit d'inscription 0,30 % sur le capital + 10 % d'accessoires, rétribution de 230 € ou 985 € (<a href="https://www.notaire.be/immobilier/acheter-et-vendre-un-bien-immobilier/les-frais-lies-lachat/les-frais-lies-au-credit-hypothecaire">notaire.be</a>) ; frais de dossier plafonnés à 350 € (<a href="https://www.wikifin.be/fr/logement-et-emprunt-hypothecaire/emprunt-hypothecaire/que-faire-avant-de-conclure-un-contrat-1">Wikifin</a>).</li>
+      <li>Précompte immobilier : RC × coefficient d'indexation (2,30 en 2026) × taux régional × (1 + centimes ÷ 100). Taux régional 1,25 % en Wallonie (<a href="https://www.wallonie.be/fr/actualites/precompte-immobilier-envoi-progressif-des-avertissements-extraits-de-role">wallonie.be</a>) et à Bruxelles (<a href="https://be.brussels/fr/impots-financement/impots-et-taxes/fiscalite-immobiliere/precompte-immobilier">be.brussels</a>), 3,97 % en Flandre (<a href="https://www.test-achats.be/argent/impots/dossier/quel-impot-sur-votre-maison-1">Test-Achats</a>). Centimes communaux wallons : <a href="https://www.uvcw.be/no_index/focus/v3/download/2318.pdf">UVCW</a>.</li>
+      <li>Impôt : un logement loué à un particulier pour son habitation est taxé sur le RC indexé majoré de 40 %, pas sur le loyer réel (<a href="https://www.kbc.be/private-banking/fr/actualite/fiscal-juridique/fisc-a-l-affut-de-revenus-immobiliers-imposables.html">KBC</a>, coefficient <a href="https://fin.belgium.be/en/private-individuals/property/cadastral-income/definition-use">SPF Finances</a>), à ton taux marginal plus la taxe communale (<a href="https://uvcw.be/finances/etudes/art-1871">taux par commune, UVCW</a>).</li>
+      <li>Les intérêts d'emprunt ne sont plus déductibles des revenus immobiliers depuis l'exercice d'imposition 2026 (revenus 2025), crédits en cours compris : loi du 18 décembre 2025 (<a href="https://www.blogitaa.be/fr/2025/09/30/loi-portant-des-dispositions-diverses-impact-en-matiere-dimpot-des-personnes-physiques/">ITAA</a>).</li>
+      <li>Plus-value : revente d'un bien bâti moins de 5 ans après l'achat taxée à 16,5 % + taxe communale ; frais d'achat réels ou forfait de 25 %, majorés de 5 % par année entière (<a href="https://www.notaire.be/immobilier/acheter-et-vendre-un-bien-immobilier/les-frais-lies-lachat/taxes-sur-les-plus-values-immobilieres">notaire.be</a>).</li>
+      <li>Pour des frais exacts, les <a href="https://www.notaire.be/simulateurs-de-calcul">simulateurs de notaire.be</a> donnent le détail de ton dossier : reporte leurs totaux dans les champs « exacts ».</li>
+    </ul>
+    <h3 style="margin:26px 0 8px">Limites du calcul</h3>
+    <ul class="src mut">
+      <li>Location à un particulier pour son logement, non meublée. Une location à usage professionnel ou à une société est taxée autrement.</li>
+      <li>L'impôt est compté l'année des loyers (en réalité payé l'année suivante), à taux marginal constant.</li>
+      <li>Aucune réduction de précompte n'est appliquée (inoccupation, situation familiale).</li>
+      <li>Neuf : TVA à 21 %, pas de taux réduit ; la revente sous régime TVA dans les deux premières années n'est pas traitée.</li>
+      <li>La mainlevée de l'hypothèque à la revente n'est pas comptée. Les flux sont annuels pour le TRI.</li>
+      <li>Les champs marqués « hypothèse » sont des estimations à remplacer par les tiennes. Cet outil ne remplace pas l'avis d'un notaire ou d'un conseiller fiscal.</li>
+    </ul>
+  </div>
+</section>
+
+<style>.mini{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--ink);color:var(--bg);padding:10px 16px;display:none;justify-content:space-between;gap:12px;font-size:14px;font-weight:600}
+@media(max-width:899px){.mini.on{display:flex}}</style>
+<div class="mini" id="mini" aria-hidden="true"><span id="mV"></span><span id="mC"></span></div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const F=$('f'),KEY='rentaloc-be-v1';
+const nf0=new Intl.NumberFormat('fr-BE',{maximumFractionDigits:0});
+const eur=v=>isFinite(v)?nf0.format(Math.round(v))+' €':'—';
+const eurS=v=>isFinite(v)?(Math.round(v)>0?'+':Math.round(v)<0?'−':'')+nf0.format(Math.abs(Math.round(v)))+' €':'—';
+const pct=(v,d=1)=>isFinite(v)?(v*100).toLocaleString('fr-BE',{minimumFractionDigits:d,maximumFractionDigits:d}).replace('-','−')+' %':'—';
+const kE=v=>(v<0?'−':'')+nf0.format(Math.abs(v)/1000)+' k€';
+const cls=v=>v>=0?'pos':'neg';
+
+const REG={wal:{dr:.125,pri:.0125,cp:'Centimes provinciaux',hcp:"Ceux de la province du bien (souvent plus de 1 000). Sans eux, le précompte est sous-estimé."},
+  bxl:{dr:.125,pri:.0125,cp:"Centimes de l'agglomération",hcp:"989 centimes à Bruxelles (be.brussels)."},
+  fla:{dr:.12,pri:.0397,cp:'Centimes provinciaux',hcp:"Ceux de la province du bien. Sans eux, le précompte est sous-estimé."}};
+const W=[7500,10000,12500,15495,18595,186005,249905,Infinity];
+const RJ=[2.5,2.5,1.75,1.71,1.14,.57,.2,.2],RG=[.75,.65,.5,.4,.4,.228,.046,.046];
+const tr=(b,r)=>{let s=0,l=b;for(let i=0;i<W.length&&l>0;i++){const p=Math.min(l,W[i]);s+=p*r[i]/100;l-=p}return s};
+const honJ=b=>b>0?285-(b<=20000?86:0)+tr(b,RJ):0;
+const honG=b=>b>0?285-(b<=10000?200:b<=20000?86:0)+tr(b,RG):0;
+
+const IDS=[...F.querySelectorAll('input,select')].map(e=>e.id);
+const DEF={};IDS.forEach(id=>{const e=$(id);DEF[id]=e.type==='checkbox'?e.checked:e.value});
+function setVals(s){for(const id in s){const e=$(id);if(!e)continue;if(e.type==='checkbox')e.checked=!!s[id];else e.value=s[id]}}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&typeof s==='object')setVals(s)}catch(e){}}
+function save(){try{const s={};IDS.forEach(id=>{const e=$(id);s[id]=e.type==='checkbox'?e.checked:e.value});localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}}
+
+function read(){
+  const n=id=>{const v=parseFloat(String($(id).value).replace(',','.'));return isFinite(v)?v:0};
+  return{reg:$('reg').value,type:$('type').value,prix:Math.max(0,n('prix')),terrain:n('terrain'),trav:Math.max(0,n('trav')),v0:n('v0'),rc:n('rc'),coef:n('coef'),
+    deb:n('deb'),ovA:n('ovA'),apport:Math.max(0,n('apport')),taux:n('taux')/100,dur:Math.min(40,Math.max(1,Math.round(n('dur')))),mens:$('mens').value,
+    retr:n('retr'),dos:n('dos'),exp:n('exp'),srd:n('srd'),ovC:n('ovC'),remp:$('remp').checked,
+    loyer:n('loyer'),delai:Math.min(12,Math.max(0,n('delai'))),vac:Math.min(12,Math.max(0,n('vac'))),idx:n('idx')/100,gest:n('gest')/100,copro:n('copro'),ass:n('ass'),ent:n('ent')/100,
+    cc:n('cc'),cp:n('cp'),ovP:n('ovP'),marg:n('marg')/100,tc:n('tc')/100,
+    H:Math.min(40,Math.max(1,Math.round(n('H')))),rev:n('rev')/100,inf:n('inf')/100,fv:n('fv')/100,cible:n('cible')/100,crit:$('crit').value}}
+
+function acq(P){
+  const R=REG[P.reg]||REG.wal;let dr=0,tvaP=0,hb=P.prix;
+  if(P.type==='anc')dr=R.dr*P.prix;
+  else{const t=Math.min(Math.max(P.terrain,0),P.prix),c=P.prix-t;hb=t+c/2;if(P.type==='mix'){dr=R.dr*t;tvaP=.21*c}else tvaP=.21*P.prix}
+  const hon=honJ(hb),adm=P.prix>0?855:0,tva=.21*(hon+adm),deb=P.prix>0?P.deb:0,ov=P.ovA>0;
+  return{R,dr,tvaP,hon,adm,tva,deb,ov,tot:ov?P.ovA:dr+hon+adm+tva+deb}}
+function cred(c,P){
+  if(c<=0)return{tot:0,none:true};
+  const b=c*1.1,enr=.01*b,ins=.003*b,hon=honG(c),adm=627,tva=.21*(hon+adm),ov=P.ovC>0;
+  return{enr,ins,retr:P.retr,hon,adm,tva,dos:P.dos,exp:P.exp,ov,tot:ov?P.ovC:enr+ins+P.retr+hon+adm+tva+P.dos+P.exp}}
+
+function irr(f){
+  if(!(f[0]<0))return NaN;
+  const npv=r=>{let s=0,d=1;for(let t=0;t<f.length;t++){s+=f[t]/d;d*=1+r}return s};
+  let lo=-.99,hi=1,a=npv(lo),b=npv(hi);
+  if(a*b>0){hi=10;b=npv(hi);if(a*b>0)return NaN}
+  for(let i=0;i<70;i++){const m=(lo+hi)/2,v=npv(m);if(v*a>0){lo=m;a=v}else hi=m}
+  return(lo+hi)/2}
+
+function model(P,lite){
+  const A=acq(P),need=P.prix+A.tvaP+A.tot+P.trav;
+  let cap=Math.max(0,need-P.apport),C=cred(cap,P);
+  for(let i=0;i<50;i++){const nc=Math.max(0,need+C.tot-P.apport);C=cred(nc,P);if(Math.abs(nc-cap)<.005){cap=nc;break}cap=nc}
+  C=cred(cap,P);
+  const out=Math.min(P.apport,need+C.tot);
+  const im=P.mens==='div'?P.taux/12:Math.pow(1+P.taux,1/12)-1,n=P.dur*12;
+  const M=cap>0?(im>0?cap*im/(1-Math.pow(1+im,-n)):cap/n):0;
+  const Y=Math.max(P.H,30),yi=[],yp=[],crd=[];let bal=cap,mth=0;
+  for(let y=1;y<=Y;y++){let I=0,Pp=0;for(let m=0;m<12;m++){if(bal<=.005||mth>=n)break;const it=bal*im;let pr=Math.min(M-it,bal);if(mth===n-1)pr=bal;I+=it;Pp+=pr;bal-=pr;mth++}yi.push(I);yp.push(Pp);crd.push(Math.max(0,bal))}
+  const R=A.R,V0=P.v0>0?P.v0:P.prix+A.tvaP,rci=P.rc*P.coef;
+  const pri0=P.ovP>0?P.ovP:rci*R.pri*(1+(P.cc+P.cp)/100),ipp0=rci*1.4*P.marg*(1+P.tc);
+  const acqP=P.prix+A.tvaP,fPV=Math.max(A.tot,.25*acqP);
+  const rows=[],flows=[-out];let cum=0;
+  for(let y=1;y<=Y;y++){
+    const g=Math.pow(1+P.inf,y-1),base=y===1?12-P.delai:12,mo=base*(1-P.vac/12);
+    const lm=P.loyer*Math.pow(1+P.idx,y-1),rent=lm*mo,gest=rent*P.gest;
+    const ch=(P.copro+P.ass+P.ent*P.prix)*g+gest+(y<=P.dur&&cap>0?P.srd:0),pri=pri0*g,ipp=ipp0*g,deb=yi[y-1]+yp[y-1];
+    const cf=rent-ch-pri-ipp-deb;cum+=cf;
+    const val=V0*Math.pow(1+P.rev,y),fv=val*P.fv,c=crd[y-1],remp=P.remp&&c>0?c*(Math.pow(1+im,3)-1):0;
+    let pv=0;if(y<5)pv=Math.max(0,val-fv-((acqP+fPV)*(1+.05*y)+P.trav))*.165*(1+P.tc);
+    const net=val-fv-c-remp-pv,gain=net+cum-out;
+    let r=NaN;if(!lite||(P.crit==='tri'&&y===P.H)){const fl=flows.slice();fl.push(cf+net);r=irr(fl)}
+    flows.push(cf);
+    rows.push({y,rent,ch,pri,ipp,int:yi[y-1],princ:yp[y-1],deb,cf,cum,val,fv,crd:c,remp,pv,net,gain,irr:r})}
+  return{P,A,C,cap,need,out,M,im,n,rows,V0,pri0,ipp0,rci,yi,yp}}
+
+const ok=(M,r)=>M.P.crit==='tri'?(isFinite(r.irr)&&r.irr>=M.P.cible):r.gain>=0;
+function pmort(M){let pm=null;for(let i=M.rows.length-1;i>=0;i--){if(ok(M,M.rows[i]))pm=i+1;else break}return pm}
+function metric(P){const M=model(P,true),r=M.rows[P.H-1];return P.crit==='tri'?(isFinite(r.irr)?r.irr-P.cible:-1):r.gain}
+function solve(P,k,lo,hi){
+  const f=x=>metric({...P,[k]:x});let a=f(lo),b=f(hi);
+  if(a>=0&&b>=0)return{all:true};if(a<0&&b<0)return{none:true};
+  for(let i=0;i<46;i++){const m=(lo+hi)/2,v=f(m);if((v>=0)===(a>=0)){lo=m;a=v}else{hi=m;b=v}}
+  return{x:(lo+hi)/2}}
+
+let LAST=null;
+function run(){
+  const P=read(),M=model(P,false);LAST=M;
+  const R=REG[P.reg]||REG.wal;
+  $('wTer').hidden=P.type==='anc';$('lPrix').textContent=P.type==='anc'?"Prix d'achat":"Prix d'achat hors TVA (terrain + construction)";
+  $('hReg').textContent='Droits : '+pct(R.dr,1).replace(',0','')+' · précompte régional : '+pct(R.pri,2)+' du RC indexé.';
+  $('lCp').textContent=R.cp;$('hCp').innerHTML=(P.cp===0&&P.ovP===0?'<span class="warn">À compléter. </span>':'')+R.hcp;
+  renderLabel(M);drawA();drawB();renderBars(M);renderTables(M);renderSeuils(M);save()}
+
+function renderLabel(M){
+  const P=M.P,rH=M.rows[P.H-1],pm=pmort(M),okH=ok(M,rH),tri=P.crit==='tri';
+  $('lab').classList.toggle('ok',okH);
+  $('lCrit').textContent='horizon '+P.H+' ans · '+(tri?'TRI ≥ '+pct(P.cible,1):'gain net si revente');
+  let vd,vs;
+  if(pm&&pm<=P.H){vd='Rentable dès l\'année '+pm;vs=tri?'Sur '+P.H+' ans, ton TRI atteint '+pct(rH.irr,1)+' par an, au-dessus de ta cible de '+pct(P.cible,1)+'.':'Si tu revends après '+P.H+' ans, tu récupères '+eurS(rH.gain)+' de plus que tout ce que tu as mis.'}
+  else if(pm){vd='Pas rentable sur '+P.H+' ans';vs='Il faudrait garder le bien au moins '+pm+' ans. '+(tri?'TRI sur '+P.H+' ans : '+pct(rH.irr,1)+'.':'Revente après '+P.H+' ans : '+eurS(rH.gain)+'.')}
+  else{vd='Pas rentable, même sur '+M.rows.length+' ans';vs=tri?'Le TRI reste sous ta cible de '+pct(P.cible,1)+'.':'Revente après '+P.H+' ans : '+eurS(rH.gain)+'. Regarde plus bas les seuils qui feraient basculer le résultat.'}
+  if(rH.cum<0)vs+=' D\'ici là, les loyers ne couvrent pas tout : tu auras ajouté '+eur(-rH.cum)+' de ta poche en plus de ta mise.';
+  $('vd').textContent=vd;$('vs').textContent=vs;
+  const g0=P.copro+P.ass+P.ent*P.prix,rentY=P.loyer*12*(1-P.vac/12),srd=M.cap>0?P.srd:0;
+  const cfm=(rentY*(1-P.gest)-g0-srd-M.pri0-M.ipp0-M.M*12)/12;
+  $('kM').textContent=eur(M.M);$('kMs').textContent=M.cap>0?P.dur+' ans à '+pct(P.taux,2):'pas de crédit';
+  const e=$('kCF');e.textContent=eurS(cfm);e.className=cls(cfm);
+  $('kRB').textContent=pct(P.prix>0?P.loyer*12/(P.prix+M.A.tvaP):NaN,2);
+  $('kRN').textContent=pct(M.need>0?(rentY*(1-P.gest)-g0-M.pri0-M.ipp0)/M.need:NaN,2);
+  $('kTRIl').innerHTML='TRI sur '+P.H+' ans<small>rendement annuel de ta mise, revente comprise</small>';
+  const t=$('kTRI');t.textContent=pct(rH.irr,1);t.className=isFinite(rH.irr)?cls(rH.irr-P.cible):'';
+  $('kOut').textContent=eur(M.out);$('kCap').textContent=eur(M.cap);
+  $('mV').textContent=vd;$('mC').textContent='Cash-flow '+eurS(cfm)+'/mois'}
+
+function nice(span){const raw=span/4,p=Math.pow(10,Math.floor(Math.log10(raw||1))),m=raw/p;return(m<=1?1:m<=2?2:m<=2.5?2.5:m<=5?5:10)*p}
+const sA=$('gA'),sB=$('gB');
+function drawA(){
+  const M=LAST,s=sA;if(!M)return;const Wd=s.clientWidth,Ht=s.clientHeight;if(!Wd||!Ht)return;
+  const rows=M.rows.slice(0,M.P.H),nar=Wd<520,pl=nar?46:62,pr=10,pt=22,pb=26;
+  const vs=rows.flatMap(r=>[r.gain,r.cum]);let mn=Math.min(0,...vs),mx=Math.max(0,...vs);if(mx-mn<1)mx=mn+1000;
+  const st=nice(mx-mn);mn=Math.floor(mn/st)*st;mx=Math.ceil(mx/st)*st;
+  const ih=Ht-pt-pb,iw=Wd-pl-pr,y=v=>pt+(mx-v)/(mx-mn)*ih,bw=iw/rows.length,x=i=>pl+bw*i+bw/2;
+  let h='';for(let v=mn;v<=mx+st/2;v+=st)h+=`<line class="ax" x1="${pl}" x2="${Wd-pr}" y1="${y(v)}" y2="${y(v)}"/><text class="tx" x="${pl-6}" y="${y(v)+4}" text-anchor="end">${kE(v)}</text>`;
+  const w=Math.max(2,bw*(rows.length>25?.62:.7));
+  rows.forEach((r,i)=>{const y0=y(0),y1=y(r.gain);h+=`<rect class="${r.gain>=0?'bp':'bn'}" x="${x(i)-w/2}" width="${w}" y="${Math.min(y0,y1)}" height="${Math.max(1,Math.abs(y1-y0))}"/>`});
+  h+=`<line class="zero" x1="${pl}" x2="${Wd-pr}" y1="${y(0)}" y2="${y(0)}"/>`;
+  h+=`<path class="cl" d="${rows.map((r,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(r.cum).toFixed(1)).join('')}"/>`;
+  const ev=rows.length<=10?1:rows.length<=20?(nar?5:2):5;
+  rows.forEach((r,i)=>{if(r.y===1||r.y%ev===0)h+=`<text class="tx" x="${x(i)}" y="${Ht-8}" text-anchor="middle">${nar?'':'an '}${r.y}</text>`});
+  const pm=pmort(M);
+  if(pm&&pm<=rows.length){const px=x(pm-1)-bw/2,lab='point mort : année '+pm,right=px>Wd*.6;h+=`<line class="pm" x1="${px}" x2="${px}" y1="${pt-14}" y2="${Ht-pb}"/><text class="pmt" x="${right?px-6:px+6}" y="${pt-6}" text-anchor="${right?'end':'start'}">${lab}</text>`}
+  s.innerHTML=h;s.setAttribute('aria-label','Gain net selon l\'année de revente, de l\'année 1 à '+rows.length+(pm?', point mort année '+pm:''))}
+function drawB(){
+  const M=LAST,s=sB;if(!M)return;const Wd=s.clientWidth,Ht=s.clientHeight;if(!Wd||!Ht)return;
+  const H=M.P.H,nar=Wd<520,pl=nar?46:62,pr=12,pt=14,pb=26;
+  const V=[M.V0,...M.rows.slice(0,H).map(r=>r.val)],D=[M.cap,...M.rows.slice(0,H).map(r=>r.crd)];
+  let mx=Math.max(...V,...D,1);const st=nice(mx);mx=Math.ceil(mx/st)*st;
+  const x=i=>pl+(Wd-pl-pr)*i/H,y=v=>pt+(mx-v)/mx*(Ht-pt-pb);
+  let h='';for(let v=0;v<=mx+st/2;v+=st)h+=`<line class="ax" x1="${pl}" x2="${Wd-pr}" y1="${y(v)}" y2="${y(v)}"/><text class="tx" x="${pl-6}" y="${y(v)+4}" text-anchor="end">${kE(v)}</text>`;
+  const pV=V.map((v,i)=>x(i).toFixed(1)+' '+y(v).toFixed(1)),pD=D.map((v,i)=>x(i).toFixed(1)+' '+y(v).toFixed(1));
+  h+=`<path class="eq" d="M${pV.join('L')}L${pD.slice().reverse().join('L')}Z"/><path class="vl" d="M${pV.join('L')}"/><path class="dl" d="M${pD.join('L')}"/>`;
+  const ev=H<=10?1:H<=20?(nar?5:2):5;for(let i=0;i<=H;i++)if(i%ev===0||i===H)h+=`<text class="tx" x="${x(i)}" y="${Ht-8}" text-anchor="${i===H?'end':i===0?'start':'middle'}">${nar?'':'an '}${i}</text>`;
+  s.innerHTML=h}
+const roA=new ResizeObserver(drawA);roA.observe(sA);const roB=new ResizeObserver(drawB);roB.observe(sB);
+
+function renderBars(M){
+  const P=M.P,rent=P.loyer*(1-P.vac/12),srd=M.cap>0?P.srd/12:0;
+  const ch=(P.copro+P.ass+P.ent*P.prix)/12+rent*P.gest+srd,cr=M.M,pri=M.pri0/12,ipp=M.ipp0/12,rest=rent-ch-cr-pri-ipp;
+  const it=[['Loyer encaissé',rent,'var(--ink)'],['Crédit',cr,'var(--neg)'],['Précompte immobilier',pri,'var(--neg)'],['Impôt sur le RC',ipp,'var(--neg)'],['Charges, entretien, assurances',ch,'var(--neg)'],[rest>=0?'Il te reste':'À ta charge',Math.abs(rest),rest>=0?'var(--em)':'var(--neg)']];
+  const mx=Math.max(...it.map(a=>a[1]),1);
+  $('bars').innerHTML=it.map((a,i)=>`<div class="br"${i===5?' style="font-weight:800"':''}><span>${a[0]}</span><span class="t"><span style="width:${(a[1]/mx*100).toFixed(1)}%;background:${a[2]};${i>0&&i<5?'opacity:.75':''}"></span></span><b class="${i===5?cls(rest):''}">${i===5?eurS(rest):eur(a[1])}</b></div>`).join('')}
+
+function ftab(rows,tot){return rows.filter(Boolean).map(r=>`<tr><td>${r[0]}${r[2]?`<small>${r[2]}</small>`:''}</td><td>${eur(r[1])}</td></tr>`).join('')+(tot?`<tr class="tot"><td>${tot[0]}</td><td>${eur(tot[1])}</td></tr>`:'')}
+function renderTables(M){
+  const P=M.P,A=M.A,C=M.C,R=A.R;
+  $('tA').innerHTML=A.ov?ftab([['Frais d\'acte saisis',A.tot,'montant exact que tu as indiqué'],A.tvaP?['TVA sur le prix',A.tvaP,'21 %']:null],['Total',A.tot+A.tvaP]):
+    ftab([A.dr?['Droits d\'enregistrement',A.dr,pct(R.dr,1).replace(',0','')+(P.type==='mix'?' du terrain':' du prix')]:null,A.tvaP?['TVA sur le prix',A.tvaP,'21 %'+(P.type==='mix'?' de la construction':'')]:null,['Honoraires du notaire',A.hon,'barème légal J'],['Frais administratifs',A.adm,'forfait légal HTVA'],['TVA sur honoraires et frais',A.tva,'21 %'],['Débours et droits fixes',A.deb,'estimation']],['Total',A.tot+A.tvaP]);
+  $('tC').innerHTML=C.none?'<tr><td>Pas de crédit</td><td>0 €</td></tr>':C.ov?ftab([],['Frais de crédit saisis',C.tot]):
+    ftab([['Droit d\'enregistrement',C.enr,'1 % du capital + 10 %'],['Droit d\'inscription',C.ins,'0,30 % du capital + 10 %'],['Rétribution',C.retr],['Honoraires du notaire',C.hon,'barème légal G'],['Frais administratifs',C.adm,'acte lié, HTVA'],['TVA',C.tva,'21 %'],['Dossier banque',C.dos],C.exp?['Expertise',C.exp]:null],['Total',C.tot]);
+  const ti=M.yi.reduce((a,b)=>a+b,0);
+  $('tF').innerHTML=ftab([[P.type==='anc'?'Prix':'Prix hors TVA',P.prix],['Frais d\'achat (TVA comprise)',A.tot+A.tvaP],P.trav?['Travaux',P.trav]:null,['Frais de crédit',C.tot||0]],['Coût total',M.need+(C.tot||0)])+
+    ftab([['Ton apport utilisé',M.out],['Montant emprunté',M.cap],['Mensualité',M.M,M.cap>0?P.dur*12+' mois':''],['Total des intérêts',ti]]);
+  const pm=pmort(M);
+  $('tP').innerHTML='<thead><tr><th>Année</th><th>Loyers encaissés</th><th>Charges</th><th>Précompte</th><th>Impôt</th><th>Crédit payé</th><th>Cash-flow</th><th>Cumul</th><th>Valeur du bien</th><th>Restant dû</th><th>Gain si revente</th><th>TRI</th></tr></thead><tbody>'+
+    M.rows.map(r=>`<tr class="${r.y===P.H?'hl':''}${pm&&r.y>=pm?' pmr':''}"><td>${r.y}</td><td>${eur(r.rent)}</td><td>${eur(r.ch)}</td><td>${eur(r.pri)}</td><td>${eur(r.ipp)}</td><td>${eur(r.deb)}</td><td class="${cls(r.cf)}">${eurS(r.cf)}</td><td class="${cls(r.cum)}">${eurS(r.cum)}</td><td>${eur(r.val)}</td><td>${eur(r.crd)}</td><td class="${cls(r.gain)}">${eurS(r.gain)}</td><td>${pct(r.irr,1)}</td></tr>`).join('')+'</tbody>';
+  let am='';let b=M.cap;for(let y=1;y<=P.dur&&y<=M.rows.length;y++){const I=M.yi[y-1],Pp=M.yp[y-1];b=M.rows[y-1].crd;am+=`<tr><td>${y}</td><td>${eur(I+Pp)}</td><td>${eur(I)}</td><td>${eur(Pp)}</td><td>${eur(b)}</td></tr>`}
+  $('tM').innerHTML=M.cap>0?'<thead><tr><th>Année</th><th>Payé</th><th>Intérêts</th><th>Capital</th><th>Restant dû en fin d\'année</th></tr></thead><tbody>'+am+'</tbody>':'<tbody><tr><td>Pas de crédit : l\'apport couvre tout.</td></tr></tbody>'}
+
+function renderSeuils(M){
+  const P=M.P,tri=P.crit==='tri';
+  $('sTitle').textContent='Ce qui ferait basculer le résultat sur '+P.H+' ans';
+  const L=[{k:'loyer',t:'Loyer mensuel',lo:0,hi:20000,up:true,f:v=>eur(v)+'/mois',cur:P.loyer},
+    {k:'prix',t:'Prix d\'achat',lo:1000,hi:5e6,up:false,f:eur,cur:P.prix},
+    {k:'taux',t:'Taux du crédit',lo:0,hi:.2,up:false,f:v=>pct(v,2),cur:P.taux},
+    {k:'rev',t:'Revalorisation du bien',lo:-.1,hi:.15,up:true,f:v=>pct(v,1)+'/an',cur:P.rev},
+    {k:'vac',t:'Vide locatif',lo:0,hi:12,up:false,f:v=>v.toLocaleString('fr-BE',{maximumFractionDigits:1})+' mois/an',cur:P.vac},
+    {k:'apport',t:'Apport personnel',lo:0,hi:Math.max(M.need*1.2,1000),up:null,f:eur,cur:P.apport}];
+  $('sg').innerHTML=L.map(o=>{
+    const s=solve(P,o.k,o.lo,o.hi);let st,big,sub;
+    const now=metric(P)>=0;
+    if(s.all){big='Toujours';sub='Rentable sur toute la plage testée.';st='ok'}
+    else if(s.none){big='Jamais';sub='Même à '+o.f(o.up===false?o.lo:o.hi)+', ce n\'est pas rentable.';st='no'}
+    else{const x=s.x,dir=o.up===null?(metric({...P,[o.k]:o.hi})>=0?'au moins':'au plus'):(o.up?'au moins':'au plus');big=dir+' '+o.f(x);
+      const d=o.cur?((x-o.cur)/Math.abs(o.cur)):NaN;sub='Actuellement '+o.f(o.cur)+(isFinite(d)&&['loyer','prix'].includes(o.k)?' ('+(d>0?'+':'')+pct(d,0)+')':'')+'.';st=now?'ok':'no'}
+    return`<div class="box sc"><span>${o.t}</span><span class="v">${big}</span><span class="st ${st}">${st==='ok'?'dans la zone rentable':'hors zone'}</span><small class="mut">${sub}</small></div>`}).join('');
+  const steps=[-.2,-.1,0,.1,.2];
+  $('gCap').textContent=(tri?'TRI':'Gain net si revente')+' après '+P.H+' ans. Lignes : loyer mensuel. Colonnes : prix d\'achat. Cadre noir : ta situation.';
+  let g='<thead><tr><th>Loyer \\ Prix</th>'+steps.map(b=>`<th>${eur(P.prix*(1+b))}</th>`).join('')+'</tr></thead><tbody>';
+  for(const a of steps){g+=`<tr><th>${eur(P.loyer*(1+a))}</th>`;for(const b of steps){const Q={...P,loyer:P.loyer*(1+a),prix:P.prix*(1+b),terrain:P.terrain*(1+b)};const M2=model(Q,true),r=M2.rows[P.H-1];
+      if(tri&&!isFinite(r.irr)){const f=[-M2.out,...M2.rows.slice(0,P.H).map(x=>x.cf)];f[P.H]+=r.net;r.irr=irr(f)}
+      const okv=tri?(isFinite(r.irr)&&r.irr>=P.cible):r.gain>=0;g+=`<td class="${okv?'gp':'gn'}${a===0&&b===0?' cur':''}">${tri?pct(r.irr,1):kE(r.gain)}</td>`}g+='</tr>'}
+  $('grid').innerHTML=g+'</tbody>';
+  const hs=[5,10,15,20,25,30].filter(h=>h<=M.rows.length);if(!hs.includes(P.H))hs.push(P.H);hs.sort((a,b)=>a-b);
+  $('hz').innerHTML='<thead><tr><th>Années</th><th>Cash-flow cumulé</th><th>Gain net</th><th>TRI</th><th></th></tr></thead><tbody>'+hs.map(h=>{const r=M.rows[h-1],o=ok(M,r);return`<tr class="${h===P.H?'hl':''}"><td>${h} ans</td><td class="${cls(r.cum)}">${eurS(r.cum)}</td><td class="${cls(r.gain)}">${eurS(r.gain)}</td><td>${pct(r.irr,1)}</td><td><span class="st ${o?'ok':'no'}" style="font-size:12px;border-radius:3px;padding:1px 7px">${o?'rentable':'non'}</span></td></tr>`}).join('')+'</tbody>'}
+
+let tm;const sched=()=>{clearTimeout(tm);tm=setTimeout(run,140)};
+F.addEventListener('input',sched);F.addEventListener('change',sched);
+$('reset').addEventListener('click',()=>{setVals(DEF);try{localStorage.removeItem(KEY)}catch(e){}run()});
+const io=new IntersectionObserver(es=>{for(const e of es)$('mini').classList.toggle('on',!e.isIntersecting)});io.observe($('lab'));
+load();run();
+}
+</script>
+</body>
+</html>
